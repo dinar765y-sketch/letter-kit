@@ -141,7 +141,15 @@ const Post: React.FC<{k: number; focus: number; cInf: number; tod: ReturnType<ty
   fx.ink.set(P.ink);
   if (fx.cv && LOOK_COLOUR) fx.cv.set(LOOK_COLOUR[tod]);
   if (X('nograde')) fx.grade.amount = 0; if (X('nolens')) fx.lens.cInf = 0; if (X('nonoise')) fx.noise.blendMode.opacity.value = 0; if (X('nobloom')) fx.bloom.intensity = 0;
-  useEffect(() => () => { fx.ink.dispose(); fx.lens.dispose(); fx.ao.dispose(); }, [fx]);
+  // FIX 2026-12-08 (Letter full run #2): the old cleanup crashed every chunk
+  // that crossed a dissolve boundary (c01@f122, c03@f331 = boundary+5, exactly
+  // when the frozen-frame overlay unmounts): `fx.ink.dispose is not a function`.
+  // During overlay unmount the effect instance no longer carries .dispose
+  // (R3F already tore the composer down), so a plain call throws and kills
+  // the whole chunk job. Optional chaining keeps the dispose when it exists
+  // and skips it when it doesn't; leaking a few render targets per dissolve
+  // is harmless in a short-lived render process.
+  useEffect(() => () => { fx.ink.dispose?.(); fx.lens.dispose?.(); fx.ao.dispose?.(); }, [fx]);
   return useMemo(() => (
     <EffectComposer multisampling={4}>
       <primitive object={fx.ao} dispose={null} /><primitive object={fx.bloom} dispose={null} />{!X('noink') && <primitive object={fx.ink} dispose={null} />}
