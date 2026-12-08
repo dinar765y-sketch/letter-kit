@@ -473,7 +473,11 @@ export class LensBlur {
   set focus(v: number) { this.pre.focus = v; this.main.focus = v; }
   set cInf(v: number) { this.pre.cInf = v; this.main.cInf = v; }
   set farDim(v: number) { this.main.uniforms.get("farDim")!.value = v; }
-  dispose() { this.pre.dispose(); this.main.dispose(); }
+  // FIX 2026-12-08: the postprocessing Effect base class in this build has
+  // no .dispose, so calling this.pre.dispose() throws
+  // (`this.pre.dispose is not a function`) whenever LensBlur.dispose() runs
+  // — e.g. at every dissolve-boundary overlay unmount. Guard both calls.
+  dispose() { this.pre.dispose?.(); this.main.dispose?.(); }
 }
 
 
